@@ -1,0 +1,13 @@
+{
+  "appId": "it.unime.evenanzirullo.amspolime",
+  "appName": "AMS PoliMe",
+  "webDir": "www",
+  "server": {
+    "allowNavigation": ["dottvenanzi.github.io"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#ffffff",
+    "scrollEnabled": true
+  }
+}

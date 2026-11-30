@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AMS PoliMe</title>
+<style>
+  html,body{margin:0;height:100%;background:#fff;font:15px -apple-system,system-ui,sans-serif;color:#64748b}
+  body{display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<p id="msg">Caricamento…</p>
+<script>
+// Apre la versione aggiornata pubblicata su GitHub Pages; senza rete, o se il sito
+// non risponde entro 4 secondi, apre la copia offline inclusa nell'app.
+(function () {
+  var REMOTE = "https://dottvenanzi.github.io/antibioticoterapiaPolime/";
+  var LOCAL = "app/index.html";
+  var done = false;
+  function go(url) { if (done) return; done = true; location.replace(url); }
+  if (!navigator.onLine) return go(LOCAL);
+  var timer = setTimeout(function () { go(LOCAL); }, 4000);
+  fetch(REMOTE + "sw.js?check=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { clearTimeout(timer); go(r.ok ? REMOTE : LOCAL); })
+    .catch(function () { clearTimeout(timer); go(LOCAL); });
+})();
+</script>
+</body>
+</html>
