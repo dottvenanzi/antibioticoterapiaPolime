@@ -220,3 +220,119 @@ function FrasePneumo({ s, d, band, highRisk }) {
     </section>
   );
 }
+
+/* ---------- Frasario Allergie ---------- */
+const AL_URG = ["Sepsi o shock settico", "Meningite", "Nessuna alternativa valida", "Gravidanza"];
+const __penfast = (v) => v === 0 ? ["molto basso", "< 1 %"] : v < 3 ? ["basso", "circa 5 %"] : v === 3 ? ["moderato", "circa 20 %"] : ["alto", "circa 50 %"];
+function __alTargets() { const o = []; AL_BL.forEach(([g, l]) => l.forEach((d) => o.push({ id: d[0], n: d[1], node: d[2], g }))); return o; }
+async function __copyText(id, txt, done) {
+  try { await navigator.clipboard.writeText(txt); done(true); }
+  catch (x) { const t = document.getElementById(id); if (t) { t.select(); try { document.execCommand("copy"); done(true); } catch (y) {} } }
+  setTimeout(() => done(false), 2500);
+}
+function FraseAllergia({ n, st, v, u, s, c, m, p }) {
+  const bl = n.id.startsWith("bl:"), sulfa = n.id === "sulfa", cls = !!n.cls;
+  const ready = cls || s || c || m;
+  const targets = C.useMemo(__alTargets, []);
+  const [desc, setDesc] = C.useState("");
+  const [when, setWhen] = C.useState("");
+  const [tg, setTg] = C.useState("");
+  const [urg, setUrg] = C.useState(false);
+  const [why, setWhy] = C.useState({});
+  const [txt, setTxt] = C.useState("");
+  const [ok, setOk] = C.useState(false);
+  const t = targets.find((x) => x.id === tg);
+  const status = t ? (t.node == null ? "na" : t.node === n.node || (AL_X[n.node] && AL_X[n.node][t.node]) ? "no" : "ok") : null;
+  const build = () => {
+    const tn = t ? t.n.replace(/ \(.*\)/, "").replace(/^./, (x) => x.toLowerCase()) : null;
+    const reasons = AL_URG.filter((r) => why[r]).map((r) => r.toLowerCase());
+    const urgTxt = urg ? `Considerata l'estrema urgenza e l'indicazione netta${reasons.length ? " (" + reasons.join(", ") + ")" : ""}` : "";
+    let w = when.trim() ? `, avvenuta ${when.trim()}` : bl && m ? { y: ", avvenuta negli ultimi 5 anni", n: ", avvenuta più di 5 anni fa", u: ", in epoca non nota" }[st.five] || "" : "";
+    const dn = n.n.replace(/ \(.*\)/, "").replace(/^./, (x) => x.toLowerCase());
+    const out = [`Anamnesi positiva per reazione ${/^[aeiou]/i.test(dn) ? "ad" : "a"} ${dn}${desc.trim() ? " (" + desc.trim() + ")" : ""}${w}.`];
+    if (cls) {
+      out.push(`Si considera allergia di classe (${n.cls.toLowerCase()}): si evitano ${n.members.toLowerCase()}.`);
+      out.push(urg ? `${urgTxt}, in assenza di alternative si richiede valutazione allergologica urgente per l'eventuale desensibilizzazione in ambiente protetto.` : "Si sceglie un antibiotico di altra classe; per allergie multiple o farmaco senza alternative si richiede valutazione allergologica.");
+      return out.join(" ");
+    }
+    if (s) {
+      out.push("Reazione grave non IgE-mediata (reazione cutanea grave o sistemica): test di provocazione controindicato.");
+      out.push(sulfa ? "Si evitano il cotrimossazolo e gli altri sulfamidici antibatterici." : "Si evitano tutti i beta-lattamici.");
+      out.push(urg ? `${urgTxt}, si avvia un'alternativa di altra classe; il farmaco non va somministrato nemmeno in urgenza. Si richiede consulenza allergologica.` : "Si sceglie un'alternativa di altra classe e si richiede consulenza allergologica.");
+      return out.join(" ");
+    }
+    if (c) {
+      out.push("Le caratteristiche riferite sono compatibili con un'intolleranza e non con un'allergia.");
+      out.push(`Si ${tn ? "avvia " + tn : sulfa ? "somministra il cotrimossazolo" : "somministra il beta-lattamico previsto"} con monitoraggio di routine e si aggiorna la documentazione dell'allergia in cartella.`);
+      return out.join(" ");
+    }
+    if (sulfa) {
+      if (st.ana === "y") {
+        out.push("Riferiti anafilassi o angioedema.");
+        out.push(urg ? `${urgTxt}, si richiede valutazione allergologica urgente per provocazione in due tappe o desensibilizzazione in ambiente protetto.` : "Si evita il cotrimossazolo e si richiede consulenza allergologica; in caso di indicazione indispensabile (per esempio PJP o toxoplasmosi) provocazione in due tappe o desensibilizzazione in ambiente protetto.");
+      } else {
+        out.push("Non riferiti anafilassi né angioedema. Nelle reazioni remote, lievi o non note il 94 % dei pazienti tollera la provocazione diretta.");
+        out.push("Si somministra il cotrimossazolo con osservazione clinica di 60 minuti dopo la prima dose.");
+      }
+      return out.join(" ");
+    }
+    // beta-lattamici
+    const det = [st.ana === "y" ? "con anafilassi o angioedema" : "senza anafilassi né angioedema", { y: "con necessità di trattamento", n: "senza necessità di trattamento", u: "trattamento non noto" }[st.tx]].filter(Boolean).join(", ");
+    out.push(`Reazione riferita ${det}.`);
+    if (u) { const [r, pc] = __penfast(v); out.push(`PEN-FAST ${v}/5: rischio ${r} (probabilità di test allergologico positivo ${pc}).`); }
+    if (!p) {
+      out.push(`In assenza di criteri di rischio si ${tn ? "avvia " + tn : "somministra il beta-lattamico previsto"} con monitoraggio di routine; si aggiorna la documentazione dell'allergia.`);
+      return out.join(" ");
+    }
+    if (!t) {
+      out.push("Si sceglie un beta-lattamico con catena laterale diversa (reattività crociata trascurabile) o un antibiotico di altra classe, con monitoraggio clinico.");
+    } else if (status === "ok") {
+      const x = t.g === "Carbapenemi" ? "reattività crociata con i carbapenemi < 1 %" : t.g === "Monobattami" ? "nessuna reattività crociata con l'aztreonam (catena laterale in comune solo con il ceftazidime)" : n.pen && t.g === "Cefalosporine" ? "catena laterale diversa, reattività crociata trascurabile (tra penicilline e cefalosporine < 2 %)" : "catena laterale diversa, reattività crociata trascurabile";
+      out.push(`Per ${tn}: ${x}. Vista la bassissima possibilità di reazione crociata si avvia ${tn} con monitoraggio clinico (se si preferisce cautela, in due tappe: un decimo della dose, poi la dose piena dopo 30 minuti, osservazione di 60 minuti).`);
+      if (u && v >= 3) out.push("Si consiglia comunque valutazione allergologica per definire l'allergia.");
+    } else {
+      out.push(status === "no" ? `Per ${tn}: ${t.node === n.node ? "stessa catena laterale o stessa molecola" : "catena laterale simile"}, reattività crociata possibile.` : `Per ${tn}: reattività crociata non definita dalla tabella di riferimento.`);
+      out.push(urg ? `${urgTxt}, in assenza di alternative si somministra ${tn} con somministrazione graduata o desensibilizzazione in ambiente protetto, previa valutazione allergologica urgente, con monitoraggio stretto.` : `Si sconsiglia ${tn} e si richiede consulenza allergologica con test prima dell'eventuale somministrazione; in alternativa si sceglie un beta-lattamico non cross-reattivo o un antibiotico di altra classe.`);
+    }
+    return out.join(" ");
+  };
+  C.useEffect(() => { if (ready) setTxt(build()); setOk(false); }, [ready, desc, when, tg, urg, why, st, v]);
+  if (!ready) return null;
+  const inp = "w-full h-11 rounded-lg border border-slate-300 bg-white px-2 text-[15px] text-slate-900 outline-none focus:border-blue-700";
+  return (
+    <section className="bg-white border border-slate-200 rounded-lg p-3">
+      <h3 className="text-[15px] font-semibold text-slate-900">Testo per cartella o consulenza</h3>
+      <div className="mt-2 space-y-2">
+        <label className="block"><span className="text-[13px] font-medium text-slate-500">Reazione riferita (facoltativo)</span>
+          <input className={inp} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="es. orticaria generalizzata" /></label>
+        <label className="block"><span className="text-[13px] font-medium text-slate-500">Quando (facoltativo)</span>
+          <input className={inp} value={when} onChange={(e) => setWhen(e.target.value)} placeholder="es. nel 2015, in età pediatrica" /></label>
+        {bl && !s && (
+          <label className="block"><span className="text-[13px] font-medium text-slate-500">Antibiotico da somministrare</span>
+            <select className={inp} value={tg} onChange={(e) => setTg(e.target.value)}>
+              <option value="">Non specificato</option>
+              {AL_BL.map(([g, l]) => <optgroup key={g} label={g}>{l.map((d) => <option key={d[0]} value={d[0]}>{d[1]}</option>)}</optgroup>)}
+            </select></label>
+        )}
+        <label className="flex items-start gap-2 text-[15px] text-slate-900 pt-1">
+          <input type="checkbox" className="mt-1 w-4 h-4 accent-blue-700" checked={urg} onChange={() => setUrg(!urg)} />
+          <span>Estrema urgenza o indicazione netta</span>
+        </label>
+        {urg && (
+          <div className="flex flex-wrap gap-1.5 pl-6">
+            {AL_URG.map((r) => (
+              <button key={r} onClick={() => setWhy((p) => ({ ...p, [r]: !p[r] }))} className={`h-8 px-2.5 rounded-full border text-[13px] ${why[r] ? "bg-blue-700 border-blue-700 text-white font-semibold" : "bg-white border-slate-300 text-slate-800 font-medium"}`}>{r}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      <textarea id="frase-allergia" value={txt} onChange={(e) => setTxt(e.target.value)} rows={8}
+        className="mt-3 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-[15px] leading-snug text-slate-900 outline-none focus:border-blue-700" />
+      <div className="mt-2 flex items-center gap-2">
+        <button onClick={() => __copyText("frase-allergia", txt, setOk)} className="h-11 px-4 rounded-lg bg-blue-700 text-white font-semibold text-[15px] active:bg-blue-800">{ok ? "Copiato" : "Copia testo"}</button>
+        <button onClick={() => setTxt(build())} className="h-11 px-3 rounded-lg border border-slate-300 bg-white text-[15px] font-medium text-slate-800">Ripristina</button>
+      </div>
+      <p className="mt-2 text-[13px] text-slate-500 leading-snug">Il testo si può modificare prima di copiarlo.</p>
+    </section>
+  );
+}
