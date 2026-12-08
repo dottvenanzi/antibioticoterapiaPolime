@@ -174,8 +174,8 @@ function FrasePneumo({ s, d, band, highRisk }) {
       al = "Riferita allergia ai beta-lattamici di tipo I/immediata o reazione ritardata severa: si evitano i beta-lattamici, salvo valutazione allergologica." + (cls.includes("azt") ? " L'aztreonam non presenta reattività crociata con le penicilline (attenzione in caso di allergia al ceftazidime)." : "");
     }
     const egfr = band === "g60" ? "Funzione renale: eGFR ≥ 60 mL/min." : `Funzione renale: eGFR ${bl} mL/min, dosi adeguate.`;
-    const dur = d.duration ? ` Durata prevista: ${String(d.duration).replace(/\s+/g, " ").trim()}.` : "";
-    return `${q} ${al} ${egfr} Secondo le linee di indirizzo aziendali${d.section ? " (" + d.section + ")" : ""} si avvia terapia antibiotica empirica con ${reg}.${dur} Prelevati i campioni per le colture; rivalutazione a 48–72 ore per de-escalation sulla base degli esiti microbiologici e della risposta clinica.`.replace(/\.\./g, ".").replace(/\s{2,}/g, " ");
+    const dur = d.duration ? ` Durata prevista: ${String(d.duration).replace(/\s*\((?:[^()]*?)(?:§|LG|ISS|IDSA|ESCMID|ATS)[^()]*\)/g, "").replace(/\s*§\s*[\d.]+/g, "").replace(/\s+/g, " ").trim()}.` : "";
+    return `${q} ${al} ${egfr} Come da procedura aziendale si avvia terapia antibiotica empirica con ${reg}.${dur} Prelevati i campioni per le colture; rivalutazione a 48–72 ore per de-escalation sulla base degli esiti microbiologici e della risposta clinica.`.replace(/\.\./g, ".").replace(/\s{2,}/g, " ");
   };
   C.useEffect(() => { setTxt(build()); setOk(false); }, [ix, add, band, d, s]);
   const copy = async () => {

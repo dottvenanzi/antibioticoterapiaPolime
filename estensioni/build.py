@@ -14,7 +14,7 @@ R('</head>', '<style id="ext-css">' + extcss + '</style>\n<style id="dark-css">'
 R('function Pz(){', ext + '\nfunction Pz(){')
 R('["al","Allergie agli antibiotici"],...Dg]', '["al","Allergie agli antibiotici"],["iso","Isolamento patogeni"],...Dg]')
 R('a.jsx("p",{className:"mt-4 text-[13px] text-slate-500 text-center",children:"Versione 43 · 7 dicembre 2026"})',
-  'a.jsx(ThemeSwitch,{}),a.jsx("p",{className:"mt-4 text-[13px] text-slate-500 text-center",children:"Versione 44 · 8 dicembre 2026"})')
+  'a.jsx(ThemeSwitch,{}),a.jsx("p",{className:"mt-4 text-[13px] text-slate-500 text-center",children:"Versione 45 · 8 dicembre 2026"})')
 R('e==="al"?"Allergie":Rz[e]', 'e==="al"?"Allergie":e==="iso"?"Isolamento":Rz[e]')
 R('e!=="ams"&&e!=="dr"&&e!=="al"&&p.push', 'e!=="ams"&&e!=="dr"&&e!=="al"&&e!=="iso"&&p.push', 2)
 R('e==="al"&&t===1&&a.jsx(AlAlg,{})]', 'e==="al"&&t===1&&a.jsx(AlAlg,{}),e==="iso"&&a.jsx(IsoApp,{})]', 2)
