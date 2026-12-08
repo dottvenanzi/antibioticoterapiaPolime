@@ -164,18 +164,10 @@ function FrasePneumo({ s, d, band, highRisk }) {
     const cls = [...new Set(items.map((it) => __CLS(it.name)).filter(Boolean))];
     let al;
     if (s.allergy === "none") al = "Non riferite allergie ai beta-lattamici.";
-    else if (s.allergy === "mild") {
-      const r = [];
-      if (cls.includes("cef")) r.push("con le cefalosporine < 2 %, legata alla catena laterale");
-      if (cls.includes("carba")) r.push("con i carbapenemi < 1 %");
-      if (cls.includes("azt")) r.push("nessuna con l'aztreonam (salvo allergia al ceftazidime)");
-      al = "Riferita allergia alla penicillina di tipo non immediato lieve (esantema tardivo, senza segni di gravità)." + (r.length ? ` Considerato il basso rischio di reazione crociata (${r.join("; ")}), si ritiene utilizzabile lo schema indicato, con osservazione clinica dopo la prima dose.` : cls.length ? "" : " Si sceglie uno schema privo di beta-lattamici.");
-    } else {
-      al = "Riferita allergia ai beta-lattamici di tipo I/immediata o reazione ritardata severa: si evitano i beta-lattamici, salvo valutazione allergologica." + (cls.includes("azt") ? " L'aztreonam non presenta reattività crociata con le penicilline (attenzione in caso di allergia al ceftazidime)." : "");
-    }
+    else al = __allergyTxt(s.allergy === "mild" ? "mild" : "sev", items);
     const egfr = band === "g60" ? "Funzione renale: eGFR ≥ 60 mL/min." : `Funzione renale: eGFR ${bl} mL/min, dosi adeguate.`;
     const dur = d.duration ? ` Durata prevista: ${String(d.duration).replace(/\s*\((?:[^()]*?)(?:§|LG|ISS|IDSA|ESCMID|ATS)[^()]*\)/g, "").replace(/\s*§\s*[\d.]+/g, "").replace(/\s+/g, " ").trim()}.` : "";
-    return `${q} ${al} ${egfr} Come da procedura aziendale si avvia terapia antibiotica empirica con ${reg}.${dur} Prelevati i campioni per le colture; rivalutazione a 48–72 ore per de-escalation sulla base degli esiti microbiologici e della risposta clinica.`.replace(/\.\./g, ".").replace(/\s{2,}/g, " ");
+    return `${q} ${al} ${egfr} Come da procedura aziendale si avvia terapia antibiotica empirica con ${reg}.${dur} Prelevati i campioni per le colture; rivalutazione a 48–72 ore per de-escalation sulla base degli esiti microbiologici e della risposta clinica.`.replace(/\.\./g, ".").replace(/\s{2,}/g, " ") + __ind([of, ...af, ...(s.type === "VAP" ? [tf] : [])]);
   };
   C.useEffect(() => { setTxt(build()); setOk(false); }, [ix, add, band, d, s]);
   const copy = async () => {
@@ -335,4 +327,137 @@ function FraseAllergia({ n, st, v, u, s, c, m, p }) {
       <p className="mt-2 text-[13px] text-slate-500 leading-snug">Il testo si può modificare prima di copiarlo.</p>
     </section>
   );
+}
+
+/* ---------- Frasario generale (percorsi empirici e terapia mirata) ---------- */
+const __SRC = /§|\b(?:19|20)\d{2}\b|Tabella|IDSA|ESC|ESCMID|ESICM|AHA|CDC|IUSTI|AAP|SIP|AHRQ|EHRA|ECIL|IWGDF|ERS|ALAT|WHO|OMS|NICE|SIMIT|ISS|Evidence|LG\b|guidelines|linee guida|MSD|Manuale/i;
+function __clean(t) {
+  let x = String(t == null ? "" : t);
+  for (let k = 0; k < 3; k++) x = x.replace(/\s*\(([^()]*)\)/g, (m, inner) => (__SRC.test(inner) ? "" : m));
+  x = x.replace(/^\s*(?:§\s*[\d.]+(?:\s*(?:e|\/|,)\s*§\s*[\d.]+)*\s*:?\s*)/, "").replace(/\s*§\s*[\d.]+(?:\s*(?:e|\/)\s*§?\s*[\d.]+)*/g, "");
+  x = x.replace(/Non specificat[ao] nel(?:la)?\s*[·:]*\s*/gi, "").replace(/^[·:\s]+/, "");
+  return x.replace(/\s+([.,;:])/g, "$1").replace(/\s{2,}/g, " ").trim();
+}
+const __str = (x) => (typeof x === "string" ? x : x && (x.text || x.title) ? String(x.text || x.title) : "");
+function __groupsToOpts(groups) {
+  const out = [];
+  (groups || []).forEach((g) => {
+    if (!g || !g.items || !g.items.length) return;
+    if (g.or && !g.all) g.items.forEach((it) => out.push({ kind: g.kind || g.label || "", items: [it] }));
+    else out.push({ kind: g.kind || g.label || "", items: g.items, plus: g.plus && g.plus.mode === "+" ? g.plus.items : null });
+  });
+  return out;
+}
+function __allergyTxt(code, items) {
+  const cls = [...new Set(items.map((it) => __CLS(it.name)).filter(Boolean))];
+  if (!code || code === "none") return "Non riferite allergie ai beta-lattamici.";
+  if (code === "mild") {
+    const r = [];
+    if (cls.includes("cef")) r.push("con le cefalosporine < 2 %, legata alla catena laterale");
+    if (cls.includes("carba")) r.push("con i carbapenemi < 1 %");
+    if (cls.includes("azt")) r.push("nessuna con l'aztreonam (salvo allergia al ceftazidime)");
+    if (cls.includes("pen")) return "Riferita allergia ai beta-lattamici di tipo non immediato e non grave. Lo schema contiene una penicillina: verificare la tollerabilità con lo strumento Allergie o scegliere l'alternativa.";
+    return "Riferita allergia ai beta-lattamici di tipo non immediato e non grave." + (r.length ? ` Considerato il basso rischio di reazione crociata (${r.join("; ")}), si ritiene utilizzabile lo schema indicato, con osservazione clinica dopo la prima dose.` : cls.length ? "" : " Si sceglie uno schema privo di beta-lattamici.");
+  }
+  if (code === "pen") return "Riferita allergia ai beta-lattamici." + (cls.length ? "" : " Si sceglie uno schema privo di beta-lattamici.");
+  return "Riferita allergia ai beta-lattamici di tipo I/immediata o grave: si evitano i beta-lattamici, salvo valutazione allergologica." + (cls.includes("azt") ? " L'aztreonam non presenta reattività crociata con le penicilline (attenzione in caso di allergia al ceftazidime)." : "");
+}
+function FraseBox({ id, opts, addOns, make, deps }) {
+  const ctx = C.useContext(pc);
+  const [ix, setIx] = C.useState(0);
+  const [add, setAdd] = C.useState({});
+  const [txt, setTxt] = C.useState("");
+  const [ok, setOk] = C.useState(false);
+  const fmt = (it, band) => { const d = __dose(it, band, ctx.renal); return `${it.name.replace(/^\+\s*/, "")}${d ? " " + d : ""}`; };
+  const join = (arr) => arr.map((x, k) => (k && !/^±/.test(x) ? " + " : k ? " " : "") + x).join("");
+  const build = () => {
+    const o = opts[ix] || null;
+    let items = o ? [...o.items, ...(o.plus || [])] : [];
+    (addOns || []).forEach((g, i) => { if (add[i] && g.items && g.items[0]) items.push(g.items[0]); });
+    return make(items, fmt, join);
+  };
+  C.useEffect(() => { setTxt(build()); setOk(false); }, [ix, add, ...deps]);
+  return (
+    <section className="bg-white border border-slate-200 rounded-lg p-3">
+      <h3 className="text-[15px] font-semibold text-slate-900">Testo per cartella o consulenza</h3>
+      {opts.length > 1 && (
+        <div className="mt-2">
+          <div className="text-[13px] font-medium text-slate-500 mb-1">Schema avviato</div>
+          <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+            {opts.map((o, i) => (
+              <button key={i} onClick={() => setIx(i)} className="w-full text-left px-3 py-2 flex gap-2 items-start">
+                <span className={`mt-1 w-4 h-4 rounded-full border shrink-0 ${ix === i ? "border-blue-700 bg-blue-700 shadow-[inset_0_0_0_3px_white]" : "border-slate-400"}`} />
+                <span className="text-[15px] text-slate-900 leading-snug">{o.items.concat(o.plus || []).map((it) => it.name.replace(/^\+\s*/, "")).join(" + ")}{o.kind ? <span className="text-slate-500"> · {__clean(o.kind)}</span> : null}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {(addOns || []).some((g) => g.items && g.items[0]) && (
+        <div className="mt-2 space-y-1">
+          {addOns.map((g, i) => g.items && g.items[0] && (
+            <label key={i} className="flex items-start gap-2 text-[15px] text-slate-900">
+              <input type="checkbox" className="mt-1 w-4 h-4 accent-blue-700" checked={!!add[i]} onChange={() => setAdd((p) => ({ ...p, [i]: !p[i] }))} />
+              <span>Aggiungi {g.items[0].name.replace(/^\+\s*/, "")}{g.title ? <span className="text-slate-500"> · {__clean(g.title)}</span> : null}</span>
+            </label>
+          ))}
+        </div>
+      )}
+      <textarea id={id} value={txt} onChange={(e) => setTxt(e.target.value)} rows={10}
+        className="mt-3 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-[15px] leading-snug text-slate-900 outline-none focus:border-blue-700" />
+      <div className="mt-2 flex items-center gap-2">
+        <button onClick={() => __copyText(id, txt, setOk)} className="h-11 px-4 rounded-lg bg-blue-700 text-white font-semibold text-[15px] active:bg-blue-800">{ok ? "Copiato" : "Copia testo"}</button>
+        <button onClick={() => setTxt(build())} className="h-11 px-3 rounded-lg border border-slate-300 bg-white text-[15px] font-medium text-slate-800">Ripristina</button>
+      </div>
+      <p className="mt-2 text-[13px] text-slate-500 leading-snug">Il testo si può modificare prima di copiarlo: le indicazioni diagnostiche sono riportate tutte, togliere quelle già eseguite o da rinviare.</p>
+    </section>
+  );
+}
+const __PREFIX = { ie: "Sospetta endocardite infettiva", fn: "Neutropenia febbrile", oa: "Infezione osteoarticolare", pd: "Infezione del piede diabetico", se: "", ca: "" };
+const __GENERIC = /^(Dettagli|Scenario|Contesto|Indicazione|Nessun rischio|Nessuna condizione)$|allergia|No allergia/i;
+const __egfr = (band) => band === "g60" ? "Funzione renale: eGFR ≥ 60 mL/min." : `Funzione renale: eGFR ${Oe.find((b) => b.id === band).label} mL/min, dosi adeguate.`;
+const __ind = (list) => { const l = [...new Set(list.map(__clean).filter(Boolean))]; return l.length ? "\n\nIndicazioni:\n" + l.map((x) => "- " + x).join("\n") : ""; };
+function FraseGen({ mod, r, e, band, chips }) {
+  if (!r) return null;
+  const opts = __groupsToOpts([...(r.first || []).map((g) => ({ ...g, kind: g.label || "Prima scelta" })), ...(r.alt || []).map((g) => ({ ...g, kind: g.label || "Alternativa" }))]);
+  const make = (items, fmt, join) => {
+    const ch = (chips || []).map((c) => (Array.isArray(c) ? c[0] : c)).filter((c) => c && !__GENERIC.test(c));
+    let q = r.section ? __clean(r.section) : r.title ? __clean(r.title) : ch.join(", ");
+    const pre = __PREFIX[mod];
+    if (pre) q = q ? `${pre}: ${q.replace(/^./, (x) => x.toLowerCase())}` : pre;
+    if (r.section && ch.length && mod !== "pneumo") { const W = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 3); const qw = W(q); const extra = ch.filter((c) => { const cw = W(c); return cw.length && !cw.every((w) => qw.some((x) => x.startsWith(w.slice(0, 5)))); }); if (extra.length && extra.length <= 3) q += ` (${extra.join(", ")})`; }
+    const parts = [q ? q.replace(/[.:]$/, "") + "." : ""];
+    const code = e ? (e.allergy || e.al) : null;
+    const fung = mod === "ca";
+    if (!fung) parts.push(__allergyTxt(code === "type1" || code === "severe" || code === "sev" ? "sev" : code, items));
+    parts.push(__egfr(band));
+    if (r.timing && r.timing.time) parts.push(`Tempistica della prima dose: ${__clean(r.timing.time).replace(/^./, (x) => x.toLowerCase())}.`);
+    if (items.length) {
+      parts.push(`Come da procedura aziendale si avvia terapia ${fung ? "antifungina" : "antibiotica"} empirica con ${join(items.map((it) => fmt(it, band)))}.`);
+      if (r.duration) parts.push(`Durata prevista: ${__clean(r.duration).replace(/\.$/, "")}.`);
+      parts.push("Prelevati i campioni per le colture; rivalutazione a 48–72 ore per de-escalation sulla base degli esiti microbiologici e della risposta clinica.");
+    } else if (r.stop) {
+      parts.push(`${__clean(r.stop.title)}: ${(r.stop.lines || []).map(__clean).join(" ")}`);
+    }
+    const ind = [...(r.diag || []).map(__str), ...(r.banners || []).map((b) => { const L = (b.lines || []).map(__str).join(" "); return b.title && L ? (L.startsWith(b.title) ? L : __clean(b.title) + ": " + L) : (L || b.title || ""); }), ...(r.follow || []).map(__str), ...(r.notes || []).map(__str).filter((x) => !/^Da verificare|in preparazione/i.test(x))];
+    if (r.stop && items.length) ind.push(`${r.stop.title}: ${(r.stop.lines || []).join(" ")}`);
+    return parts.filter(Boolean).join(" ").replace(/\.\./g, ".") + __ind(ind);
+  };
+  return <FraseBox id={"frase-" + mod} opts={opts} addOns={r.addOn || []} make={make} deps={[r, e, band]} />;
+}
+function FraseMirata({ p, band, mod, kind }) {
+  if (!p) return null;
+  const groups = p.groups || (p.blocks || []).filter((b) => b.items).map((b) => ({ label: b.title, items: b.items, or: b.or == null ? true : b.or, all: b.all }));
+  const texts = p.texts || (p.blocks || []).filter((b) => !b.items).map((b) => [b.title, b.text || (b.list || []).join(" ")]);
+  const opts = __groupsToOpts(groups.map((g) => ({ ...g, kind: g.label })));
+  const make = (items, fmt, join) => {
+    const sb = p.sub ? __clean(p.sub) : "";
+    const nm = __clean(p.name) + (sb ? ` (${sb})` : "");
+    const parts = [kind === "speciale" ? `${nm}.` : `Isolamento di ${nm}.`, __egfr(band)];
+    if (items.length) parts.push(`Come da procedura aziendale si avvia ${/profilassi/i.test(p.name) ? "profilassi" : "terapia " + (mod === "ca" ? "antifungina" : "antibiotica") + (kind === "speciale" ? "" : " mirata")} con ${join(items.map((it) => fmt(it, band)))}.`);
+    parts.push("Rivalutazione clinica e microbiologica periodica; adeguare lo schema all'antibiogramma.");
+    const ind = texts.filter(([t, x]) => x).map(([t, x]) => { const X = __str(x); return t && !X.toLowerCase().startsWith(String(t).toLowerCase()) ? __clean(t) + ": " + X : X; });
+    return parts.join(" ") + __ind(ind);
+  };
+  return <FraseBox id={"frase-m-" + (mod || "x")} opts={opts} addOns={[]} make={make} deps={[p, band]} />;
 }

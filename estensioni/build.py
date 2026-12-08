@@ -1,5 +1,6 @@
 # Applica le estensioni v44 al bundle v43 pubblicato.
 import re, sys, json
+from inject2 import apply as inject2
 src, out = sys.argv[1], sys.argv[2]
 h = open(src).read()
 ext = open('ext.js').read(); dark = open('dark.css').read(); extcss = open('ext.css').read()
@@ -14,7 +15,7 @@ R('</head>', '<style id="ext-css">' + extcss + '</style>\n<style id="dark-css">'
 R('function Pz(){', ext + '\nfunction Pz(){')
 R('["al","Allergie agli antibiotici"],...Dg]', '["al","Allergie agli antibiotici"],["iso","Isolamento patogeni"],...Dg]')
 R('a.jsx("p",{className:"mt-4 text-[13px] text-slate-500 text-center",children:"Versione 43 · 7 dicembre 2026"})',
-  'a.jsx(ThemeSwitch,{}),a.jsx("p",{className:"mt-4 text-[13px] text-slate-500 text-center",children:"Versione 46 · 8 dicembre 2026"})')
+  'a.jsx(ThemeSwitch,{}),a.jsx("p",{className:"mt-4 text-[13px] text-slate-500 text-center",children:"Versione 47 · 8 dicembre 2026"})')
 R('e==="al"?"Allergie":Rz[e]', 'e==="al"?"Allergie":e==="iso"?"Isolamento":Rz[e]')
 R('e!=="ams"&&e!=="dr"&&e!=="al"&&p.push', 'e!=="ams"&&e!=="dr"&&e!=="al"&&e!=="iso"&&p.push', 2)
 R('e==="al"&&t===1&&a.jsx(AlAlg,{})]', 'e==="al"&&t===1&&a.jsx(AlAlg,{}),e==="iso"&&a.jsx(IsoApp,{})]', 2)
@@ -23,5 +24,6 @@ R('a.jsx("button",{onClick:s,className:"w-full h-12 rounded-lg border border-sla
   'a.jsx(FrasePneumo,{s:e,d,band:i,highRisk:o}),a.jsx("button",{onClick:s,className:"w-full h-12 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 active:bg-slate-100",children:"Ricomincia"})]})}function yz(')
 R('a.jsxs("details",{className:"bg-white border border-slate-200 rounded-lg p-3 text-[13px] text-slate-600",children:[a.jsx("summary",{className:"font-semibold text-slate-800",children:"Fonti"})',
   'n&&a.jsx(FraseAllergia,{n,st:i,v,u,s,c,m,p},i.c),a.jsxs("details",{className:"bg-white border border-slate-200 rounded-lg p-3 text-[13px] text-slate-600",children:[a.jsx("summary",{className:"font-semibold text-slate-800",children:"Fonti"})')
+h = inject2(h)
 open(out, 'w').write(h)
 print("ok", len(h))
