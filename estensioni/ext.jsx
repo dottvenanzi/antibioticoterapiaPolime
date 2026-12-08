@@ -1,0 +1,222 @@
+/* Estensioni v44: isolamento, frasario Polmoniti, aspetto chiaro/scuro.
+   Compilato con esbuild (JSX classico -> __h) e inserito nel bundle prima di Pz. */
+const __F = a.Fragment;
+function __h(type, props, ...ch) {
+  const p = props ? { ...props } : {};
+  if (ch.length === 1) p.children = ch[0]; else if (ch.length > 1) p.children = ch;
+  const k = p.key; if (k !== undefined) delete p.key;
+  return a.jsx(type, p, k);
+}
+
+/* ---------- Aspetto (chiaro / scuro / automatico) ---------- */
+function ThemeSwitch() {
+  const [m, setM] = C.useState(() => { try { return localStorage.getItem("ams_theme") || "auto"; } catch (x) { return "auto"; } });
+  const set = (v) => { setM(v); try { window.__setTheme && window.__setTheme(v); } catch (x) {} };
+  const opts = [["auto", "Automatico"], ["light", "Chiaro"], ["dark", "Scuro"]];
+  return (
+    <div className="mt-5">
+      <div className="text-[13px] font-medium text-slate-500 mb-1.5">Aspetto</div>
+      <div className="grid grid-cols-3 rounded-lg border border-slate-300 overflow-hidden">
+        {opts.map(([v, l], i) => (
+          <button key={v} onClick={() => set(v)} aria-pressed={m === v}
+            className={`h-11 text-[15px] ${i ? "border-l border-slate-300" : ""} ${m === v ? "bg-blue-700 text-white font-semibold" : "bg-white text-slate-800 font-medium"}`}>{l}</button>
+        ))}
+      </div>
+      <p className="mt-1.5 text-[13px] text-slate-500">Automatico segue l'impostazione chiaro/scuro del telefono.</p>
+    </div>
+  );
+}
+
+/* ---------- Isolamento dei patogeni ---------- */
+const ISO = __ISO_DATA__;
+const ISO_TAG = { aerea: "Aerea", droplet: "Droplet", contatto: "Contatto", standard: "Standard" };
+const ISO_ICON = {
+  aerea: "M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7",
+  droplet: "M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z",
+  contatto: "M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1V4.5a1.5 1.5 0 0 1 3 0V12m0-6.5a1.5 1.5 0 0 1 3 0V13c0 4-2.5 7-6 7-2.5 0-4-1.2-5.5-3.5L4 13.5a1.5 1.5 0 0 1 2.5-1.6L8 14",
+  standard: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z",
+};
+function IsoTags({ tags }) {
+  return (
+    <span className="flex flex-wrap gap-1">
+      {tags.map((t) => (
+        <span key={t} className="inline-flex items-center gap-1 text-[13px] font-medium text-slate-700 border border-slate-300 rounded px-1.5 py-0.5">
+          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ISO_ICON[t]} /></svg>
+          {ISO_TAG[t]}
+        </span>
+      ))}
+    </span>
+  );
+}
+function IsoApp() {
+  const [q, setQ] = C.useState("");
+  const [f, setF] = C.useState(null);
+  const [open, setOpen] = C.useState(null);
+  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const list = ISO.filter((x) => (!f || x.tags.includes(f)) && (!q.trim() || norm(x.name + " " + x.title + " " + x.tr).includes(norm(q.trim()))));
+  const cur = open && ISO.find((x) => x.id === open);
+  C.useEffect(() => { try { document.querySelectorAll("main").forEach((m) => (m.scrollTop = 0)); } catch (x) {} }, [open]);
+  if (cur) {
+    const sum = [["Isolamento", cur.iso], ["Trasmissione", cur.tr], ["Incubazione", cur.inc], ["Contagiosità", cur.cont], ["Durata delle precauzioni", cur.dur], ["Notifica", cur.not]];
+    return (
+      <div className="px-4 pt-3 pb-8">
+        <button onClick={() => setOpen(null)} className="h-10 -ml-1 px-1 text-[15px] font-medium text-blue-700 flex items-center gap-1">
+          <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M15 6l-6 6 6 6" /></svg>Tutti i patogeni
+        </button>
+        <h2 className="text-[22px] font-semibold text-slate-900 leading-tight mt-1">{cur.title}</h2>
+        <div className="mt-1 text-[13px] text-slate-500">Scheda {cur.n} · LG AzAI 04 Rev. 3/2024</div>
+        <div className="mt-3"><IsoTags tags={cur.tags} /></div>
+        <section className="mt-4 bg-white border border-slate-200 rounded-lg divide-y divide-slate-200">
+          {sum.map(([l, v]) => (
+            <div key={l} className="px-3 py-2.5">
+              <div className="text-[13px] font-medium text-slate-500">{l}</div>
+              <div className="text-[15px] text-slate-900 leading-snug">{v}</div>
+            </div>
+          ))}
+        </section>
+        <h3 className="mt-6 mb-2 text-[15px] font-semibold text-slate-900">Scheda completa</h3>
+        <section className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-200">
+          {cur.f.map(([l, v], i) => (
+            <div key={i} className="px-3 py-3">
+              <div className="text-[13px] font-medium text-slate-500">{l}</div>
+              <div className="text-[15px] text-slate-900 leading-relaxed whitespace-pre-line">{v}</div>
+            </div>
+          ))}
+        </section>
+        <p className="mt-4 text-[13px] text-slate-500 leading-snug">In caso di dubbio prevale la scheda completa della LG AzAI 04. Notifica: tempi del DM 7/03/2022.</p>
+      </div>
+    );
+  }
+  const chips = [[null, "Tutti"], ["aerea", "Aerea"], ["droplet", "Droplet"], ["contatto", "Contatto"], ["standard", "Standard"]];
+  return (
+    <div className="px-4 pt-3 pb-8">
+      <p className="text-[13px] text-slate-500 leading-snug">Precauzioni per patogeno dalla LG aziendale AzAI 04 Rev. 3/2024 (30 schede). Le precauzioni standard valgono sempre; qui sono indicate quelle aggiuntive.</p>
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca patogeno o malattia" aria-label="Cerca patogeno"
+        className="mt-3 w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-[17px] text-slate-900 outline-none focus:border-blue-700" />
+      <div className="mt-2 flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-1">
+        {chips.map(([v, l]) => (
+          <button key={l} onClick={() => setF(v)} className={`shrink-0 h-9 px-3 rounded-full border text-[15px] ${f === v ? "bg-blue-700 border-blue-700 text-white font-semibold" : "bg-white border-slate-300 text-slate-800 font-medium"}`}>{l}</button>
+        ))}
+      </div>
+      <div className="mt-3 bg-white border border-slate-200 rounded-lg divide-y divide-slate-200">
+        {list.map((x) => (
+          <button key={x.id} onClick={() => setOpen(x.id)} className="w-full text-left px-3 py-3 active:bg-slate-50">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[17px] font-semibold text-slate-900 leading-snug">{x.name}</span>
+              <svg viewBox="0 0 24 24" className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 6l6 6-6 6" /></svg>
+            </div>
+            <div className="mt-1.5"><IsoTags tags={x.tags} /></div>
+            {x.dur && x.dur !== "—" && <div className="mt-1.5 text-[13px] text-slate-600 leading-snug"><span className="font-medium text-slate-700">Fino a: </span>{x.dur}</div>}
+          </button>
+        ))}
+        {list.length === 0 && <div className="px-3 py-4 text-[15px] text-slate-500">Nessun patogeno trovato.</div>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Frasario Polmoniti ---------- */
+const __CLS = (n) => /cef/i.test(n) ? "cef" : /penem/i.test(n) ? "carba" : /aztreonam/i.test(n) ? "azt" : /cillin|amoxi|ampic|piperac/i.test(n) ? "pen" : null;
+function __dose(it, band, renal) {
+  const n = renal[it.key], hasNum = it.dose && /\d/.test(it.dose);
+  const l = it.dose == null ? (n ? n.g60 : null) : hasNum ? it.dose : n ? `${n.g60} · ${it.dose}` : it.dose;
+  let s = null;
+  if (band !== "g60" && n && !/^Nessun aggiustamento/.test(n[band])) s = n[band];
+  return s || l || "";
+}
+function __opts(d) {
+  const out = [];
+  const add = (g, kind) => {
+    if (g.or && !g.all) g.items.forEach((it) => out.push({ kind, items: [it] }));
+    else out.push({ kind, items: g.items, plus: g.plus && g.plus.mode === "+" ? g.plus.items : null });
+  };
+  (d.first || []).forEach((g) => add(g, "Prima scelta"));
+  (d.alt || []).forEach((g) => add(g, "Alternativa"));
+  return out;
+}
+function FrasePneumo({ s, d, band, highRisk }) {
+  const ctx = C.useContext(pc);
+  const opts = C.useMemo(() => __opts(d), [d]);
+  const [ix, setIx] = C.useState(0);
+  const [add, setAdd] = C.useState({});
+  const [txt, setTxt] = C.useState("");
+  const [ok, setOk] = C.useState(false);
+  const bl = Oe.find((b) => b.id === band).label;
+  const fmt = (it) => `${it.name}${__dose(it, band, ctx.renal) ? " " + __dose(it, band, ctx.renal) : ""}`;
+  const build = () => {
+    const o = opts[ix] || opts[0]; if (!o) return "";
+    let items = [...o.items, ...(o.plus || [])];
+    (d.addOn || []).forEach((g, i) => { if (add[i] && g.items[0]) items.push(g.items[0]); });
+    const reg = items.map(fmt).join(" + ");
+    const ck = s.checks || {};
+    let q;
+    if (s.type === "CAP") {
+      const sev = { amb: `lieve (CURB-65 0–1), gestibile a domicilio o con ricovero breve${s.comorb ? ", con comorbilità, antibiotici negli ultimi 3 mesi o immunodepressione" : ", senza comorbilità né fattori di rischio"}`, ward: "moderata (CURB-65 ≥ 2), con indicazione al ricovero in reparto", icu: "severa, con indicazione alla Terapia Intensiva o shock settico" }[s.severity];
+      q = `Polmonite acquisita in comunità (CAP) ${sev}`;
+    } else {
+      const nm = s.type === "VAP" ? "Polmonite associata a ventilazione meccanica (VAP)" : "Polmonite nosocomiale (HAP)";
+      const mdr = (typeof ef !== "undefined" ? ef : []).filter((x) => s.mdr && s.mdr[x.id]).map((x) => x.label.toLowerCase());
+      q = highRisk ? `${nm} a insorgenza tardiva o con fattori di rischio per germi multiresistenti${mdr.length ? " (" + mdr.join("; ") + ")" : ""} o shock` : `${nm} a insorgenza precoce, senza fattori di rischio per germi multiresistenti`;
+    }
+    const sus = [ck.pseudo && "P. aeruginosa", ck.mrsa && "MRSA", ck.acineto && "Acinetobacter", ck.esbl && "Enterobacterales ESBL"].filter(Boolean);
+    if (sus.length) q += `; sospetto o rischio di ${sus.join(", ")}`;
+    q += ".";
+    const cls = [...new Set(items.map((it) => __CLS(it.name)).filter(Boolean))];
+    let al;
+    if (s.allergy === "none") al = "Non riferite allergie ai beta-lattamici.";
+    else if (s.allergy === "mild") {
+      const r = [];
+      if (cls.includes("cef")) r.push("con le cefalosporine < 2 %, legata alla catena laterale");
+      if (cls.includes("carba")) r.push("con i carbapenemi < 1 %");
+      if (cls.includes("azt")) r.push("nessuna con l'aztreonam (salvo allergia al ceftazidime)");
+      al = "Riferita allergia alla penicillina di tipo non immediato lieve (esantema tardivo, senza segni di gravità)." + (r.length ? ` Considerato il basso rischio di reazione crociata (${r.join("; ")}), si ritiene utilizzabile lo schema indicato, con osservazione clinica dopo la prima dose.` : cls.length ? "" : " Si sceglie uno schema privo di beta-lattamici.");
+    } else {
+      al = "Riferita allergia ai beta-lattamici di tipo I/immediata o reazione ritardata severa: si evitano i beta-lattamici, salvo valutazione allergologica." + (cls.includes("azt") ? " L'aztreonam non presenta reattività crociata con le penicilline (attenzione in caso di allergia al ceftazidime)." : "");
+    }
+    const egfr = band === "g60" ? "Funzione renale: eGFR ≥ 60 mL/min." : `Funzione renale: eGFR ${bl} mL/min, dosi adeguate.`;
+    const dur = d.duration ? ` Durata prevista: ${String(d.duration).replace(/\s+/g, " ").trim()}.` : "";
+    return `${q} ${al} ${egfr} Secondo le linee di indirizzo aziendali${d.section ? " (" + d.section + ")" : ""} si avvia terapia antibiotica empirica con ${reg}.${dur} Prelevati i campioni per le colture; rivalutazione a 48–72 ore per de-escalation sulla base degli esiti microbiologici e della risposta clinica.`.replace(/\.\./g, ".").replace(/\s{2,}/g, " ");
+  };
+  C.useEffect(() => { setTxt(build()); setOk(false); }, [ix, add, band, d, s]);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(txt); setOk(true); }
+    catch (x) { const t = document.getElementById("frase-pneumo"); if (t) { t.select(); try { document.execCommand("copy"); setOk(true); } catch (y) {} } }
+    setTimeout(() => setOk(false), 2500);
+  };
+  if (!opts.length) return null;
+  return (
+    <section className="bg-white border border-slate-200 rounded-lg p-3">
+      <h3 className="text-[15px] font-semibold text-slate-900">Testo per cartella o consulenza</h3>
+      {opts.length > 1 && (
+        <div className="mt-2">
+          <div className="text-[13px] font-medium text-slate-500 mb-1">Schema avviato</div>
+          <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+            {opts.map((o, i) => (
+              <button key={i} onClick={() => setIx(i)} className="w-full text-left px-3 py-2 flex gap-2 items-start">
+                <span className={`mt-1 w-4 h-4 rounded-full border shrink-0 ${ix === i ? "border-blue-700 bg-blue-700 shadow-[inset_0_0_0_3px_white]" : "border-slate-400"}`} />
+                <span className="text-[15px] text-slate-900 leading-snug">{o.items.concat(o.plus || []).map((it) => it.name).join(" + ")}<span className="text-slate-500"> · {o.kind}</span></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {(d.addOn || []).length > 0 && (
+        <div className="mt-2 space-y-1">
+          {d.addOn.map((g, i) => g.items[0] && (
+            <label key={i} className="flex items-start gap-2 text-[15px] text-slate-900">
+              <input type="checkbox" className="mt-1 w-4 h-4 accent-blue-700" checked={!!add[i]} onChange={() => setAdd((p) => ({ ...p, [i]: !p[i] }))} />
+              <span>Aggiungi {g.items[0].name}<span className="text-slate-500"> · {g.title}</span></span>
+            </label>
+          ))}
+        </div>
+      )}
+      <textarea id="frase-pneumo" value={txt} onChange={(e) => setTxt(e.target.value)} rows={9}
+        className="mt-3 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-[15px] leading-snug text-slate-900 outline-none focus:border-blue-700" />
+      <div className="mt-2 flex items-center gap-2">
+        <button onClick={copy} className="h-11 px-4 rounded-lg bg-blue-700 text-white font-semibold text-[15px] active:bg-blue-800">{ok ? "Copiato" : "Copia testo"}</button>
+        <button onClick={() => setTxt(build())} className="h-11 px-3 rounded-lg border border-slate-300 bg-white text-[15px] font-medium text-slate-800">Ripristina</button>
+      </div>
+      <p className="mt-2 text-[13px] text-slate-500 leading-snug">Il testo si può modificare prima di copiarlo. Verificare peso, interazioni e dati del paziente.</p>
+    </section>
+  );
+}
